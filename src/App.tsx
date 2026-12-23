@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Navbar from './components/layout/Navbar';
 import CommandPalette from './components/layout/CommandPalette';
@@ -6,7 +6,6 @@ import ScrollProgress from './components/layout/ScrollProgress';
 import BackToTop from './components/layout/BackToTop';
 import Footer from './components/layout/Footer';
 import CustomCursor from './components/effects/CustomCursor';
-import SmoothScroll from './components/effects/SmoothScroll';
 import Hero from './components/sections/Hero';
 import About from './components/sections/About';
 import Skills from './components/sections/Skills';
@@ -14,55 +13,88 @@ import Experience from './components/sections/Experience';
 import Achievements from './components/sections/Achievements';
 import Projects from './components/sections/Projects';
 import Contact from './components/sections/Contact';
-import GlobalCanvas from './components/3d/GlobalCanvas';
 import { SideProgress } from './components/layout/SideProgress';
 
+function canRunHeavy3D(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if (window.innerWidth < 768) return false;
+  if (window.matchMedia('(pointer: coarse)').matches) return false;
+  const nav = navigator as Navigator & {
+    deviceMemory?: number;
+    connection?: { saveData?: boolean };
+  };
+  if (nav.connection?.saveData) return false;
+  if (nav.hardwareConcurrency && nav.hardwareConcurrency <= 4) return false;
+  if (nav.deviceMemory && nav.deviceMemory <= 4) return false;
+  return true;
+}
+
+const GlobalCanvas = lazy(() => import('./components/3d/GlobalCanvas'));
+
+const CSS_BG_FALLBACK = (
+  <div
+    className="fixed inset-0 pointer-events-none z-0 overflow-hidden bg-[#060608]"
+    aria-hidden="true"
+  >
+    <div
+      className="absolute inset-0"
+      style={{
+        background:
+          'radial-gradient(ellipse 80% 55% at 50% 0%, rgba(249,115,22,0.14), transparent 60%), radial-gradient(ellipse 65% 45% at 85% 65%, rgba(239,68,68,0.1), transparent 60%), radial-gradient(ellipse 60% 45% at 15% 80%, rgba(250,204,21,0.08), transparent 60%)',
+      }}
+    />
+  </div>
+);
+
 export default function App() {
-  const [gpuReady, setGpuReady] = useState(false);
-  const [minDelayDone, setMinDelayDone] = useState(false);
+  const [introDone, setIntroDone] = useState(false);
+  const [mount3D, setMount3D] = useState(false);
 
-  const is3DReady = gpuReady && minDelayDone;
+  const handle3DReady = useCallback(() => {}, []);
 
-  const handle3DReady = useCallback(() => {
-    setGpuReady(true);
+  // Short FS intro — never block the page waiting for WebGL shader compile
+  useEffect(() => {
+    const timer = window.setTimeout(() => setIntroDone(true), 550);
+    return () => window.clearTimeout(timer);
   }, []);
 
-  // Ensure a smooth minimum showcase time for the FS loader + safety fallback
+  // Only download & mount the 3D chunk on capable desktop devices during idle
   useEffect(() => {
-    const minTimer = window.setTimeout(() => {
-      setMinDelayDone(true);
-    }, 850);
-
-    const safetyTimer = window.setTimeout(() => {
-      setGpuReady(true);
-      setMinDelayDone(true);
-    }, 3500);
-
-    return () => {
-      window.clearTimeout(minTimer);
-      window.clearTimeout(safetyTimer);
+    if (!introDone || !canRunHeavy3D()) return;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
     };
-  }, []);
-
-  useEffect(() => {
-    if (!is3DReady) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
+    if (win.requestIdleCallback) {
+      const id = win.requestIdleCallback(() => setMount3D(true), { timeout: 1200 });
+      return () => win.cancelIdleCallback?.(id);
     }
+    const id = window.setTimeout(() => setMount3D(true), 250);
+    return () => window.clearTimeout(id);
+  }, [introDone]);
+
+  useEffect(() => {
+    document.body.style.overflow = introDone ? '' : 'hidden';
     return () => {
       document.body.style.overflow = '';
     };
-  }, [is3DReady]);
+  }, [introDone]);
 
   return (
     <>
-      {/* 3D Background Canvas mounts immediately and compiles shaders */}
-      <GlobalCanvas onReady={handle3DReady} />
+      {/* Lightweight CSS gradient renders immediately; 3D lazy-loads during idle */}
+      {mount3D ? (
+        <Suspense fallback={CSS_BG_FALLBACK}>
+          <GlobalCanvas onReady={handle3DReady} />
+        </Suspense>
+      ) : (
+        CSS_BG_FALLBACK
+      )}
 
       {/* Full-Screen FS Monogram Gatekeeper Loader */}
       <AnimatePresence>
-        {!is3DReady && (
+        {!introDone && (
           <motion.div
             key="webgl-gate-loader"
             initial={{ opacity: 1 }}
@@ -196,12 +228,11 @@ export default function App() {
       </AnimatePresence>
 
       <CustomCursor />
-      <SmoothScroll />
       <CommandPalette />
 
       <div
-        className={`transition-opacity duration-700 ${
-          is3DReady ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        className={`transition-opacity duration-500 ${
+          introDone ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
       >
         <ScrollProgress />

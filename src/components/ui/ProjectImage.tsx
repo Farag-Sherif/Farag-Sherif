@@ -33,6 +33,10 @@ export const ProjectImage: React.FC<ProjectImageProps> = ({ src, alt }) => {
     y.set(0);
   };
 
+  const isResponsiveProjectImg = /^\/images\/projects\/\d+\.webp$/.test(src);
+  const basePath = isResponsiveProjectImg ? src.replace(/\.webp$/, '') : '';
+  const sizes = '(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 600px';
+
   return (
     <div
       className="relative w-full h-full overflow-hidden bg-[#060A14]"
@@ -40,16 +44,43 @@ export const ProjectImage: React.FC<ProjectImageProps> = ({ src, alt }) => {
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
     >
-      <motion.img
-        src={src}
-        alt={alt}
-        loading="lazy"
-        style={{
-          rotateX,
-          rotateY,
-        }}
-        className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
-      />
+      {isResponsiveProjectImg ? (
+        <picture>
+          <source
+            type="image/avif"
+            srcSet={`${basePath}-480.avif 480w, ${basePath}-768.avif 768w, ${basePath}-1200.avif 1200w`}
+            sizes={sizes}
+          />
+          <source
+            type="image/webp"
+            srcSet={`${basePath}-480.webp 480w, ${basePath}-768.webp 768w, ${basePath}-1200.webp 1200w`}
+            sizes={sizes}
+          />
+          <motion.img
+            src={`${basePath}-768.webp`}
+            alt={alt}
+            loading="lazy"
+            decoding="async"
+            style={{
+              rotateX,
+              rotateY,
+            }}
+            className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
+          />
+        </picture>
+      ) : (
+        <motion.img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          style={{
+            rotateX,
+            rotateY,
+          }}
+          className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
+        />
+      )}
     </div>
   );
 };

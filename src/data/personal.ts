@@ -22,7 +22,7 @@ export const personal = {
   phone: "+201032195380",
   location: "Shebin El Kom, El Menoufia, Egypt",
   resumeUrl: "/Farag_Sherif_CV.pdf",
-  profileImage: "/images/profile/farag-3.webp",
+  profileImage: "/images/profile/farag-3-640.webp",
   social: {
     linkedin: "https://linkedin.com/in/farag-mohammed-sherif-679780298",
     github: "https://github.com/Farag-Sherif",

@@ -60,13 +60,7 @@ export default function CommandPalette() {
 
     const el = document.getElementById(id);
     if (el) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const lenis = (window as any).lenis;
-      if (lenis) {
-        lenis.scrollTo(el, { offset: -50 });
-      } else {
-        el.scrollIntoView({ behavior: 'smooth' });
-      }
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 

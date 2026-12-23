@@ -169,11 +169,18 @@ const Hero = memo(function Hero() {
               {/* Developer Identity Card */}
               <div className="flex items-center gap-4 mb-5">
                 <div className="w-20 h-20 rounded-2xl overflow-hidden border border-amber-400/40 bg-zinc-900 shrink-0">
-                  <img
-                    src={personal.profileImage}
-                    alt={personal.name}
-                    className="w-full h-full object-cover"
-                  />
+                  <picture>
+                    <source type="image/avif" srcSet="/images/profile/farag-3-320.avif" />
+                    <source type="image/webp" srcSet="/images/profile/farag-3-320.webp" />
+                    <img
+                      src="/images/profile/farag-3-320.webp"
+                      alt={personal.name}
+                      width={80}
+                      height={80}
+                      fetchPriority="high"
+                      className="w-full h-full object-cover"
+                    />
+                  </picture>
                 </div>
                 <div>
                   <span className="inline-flex items-center gap-1 text-[11px] font-mono uppercase tracking-wider text-amber-400">

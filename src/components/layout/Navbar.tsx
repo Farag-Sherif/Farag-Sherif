@@ -45,8 +45,8 @@ const Navbar = memo(function Navbar() {
         <div
           className={`max-w-6xl mx-auto pointer-events-auto rounded-2xl transition-all duration-300 px-5 py-3.5 flex items-center justify-between ${
             scrolled
-              ? 'bg-[#0C0B0E]/90 backdrop-blur-xl border border-amber-500/20 shadow-[0_12px_40px_rgba(0,0,0,0.75)]'
-              : 'bg-[#0C0B0E]/65 backdrop-blur-md border border-white/[0.08]'
+              ? 'bg-[#0C0B0E]/96 md:bg-[#0C0B0E]/90 md:backdrop-blur-lg border border-amber-500/20 shadow-[0_8px_24px_rgba(0,0,0,0.65)]'
+              : 'bg-[#0C0B0E]/85 md:bg-[#0C0B0E]/65 md:backdrop-blur-sm border border-white/[0.08]'
           }`}
         >
           {/* Brand Logo */}
@@ -54,9 +54,13 @@ const Navbar = memo(function Navbar() {
             onClick={() => scrollToSection('hero')}
             className="flex items-center gap-3 group text-left cursor-pointer"
           >
-            <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 via-orange-500 to-amber-400 flex items-center justify-center text-xs font-mono font-bold text-black shadow-[0_0_20px_rgba(249,115,22,0.45)]">
-              &lt;FS/&gt;
-            </span>
+            <img
+              src="/images/brand/fs-logo.webp"
+              alt="FS Logo"
+              width={40}
+              height={40}
+              className="w-9 h-9 sm:w-10 sm:h-10 object-contain drop-shadow-[0_0_12px_rgba(249,115,22,0.35)]"
+            />
             <div>
               <span className="block text-sm font-heading font-semibold text-white tracking-tight group-hover:text-amber-400 transition-colors">
                 Farag Sherif
@@ -112,7 +116,7 @@ const Navbar = memo(function Navbar() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="fixed inset-0 z-[100] md:hidden bg-[#060608]/95 backdrop-blur-2xl"
+            className="fixed inset-0 z-[100] md:hidden bg-[#060608]/98"
           >
             <div className="flex flex-col h-full p-6">
               <div className="flex justify-between items-center">

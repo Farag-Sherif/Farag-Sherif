@@ -107,11 +107,27 @@ export default function About() {
                     'radial-gradient(circle at 50% 45%, rgba(249, 115, 22, 0.22) 0%, rgba(239, 68, 68, 0.08) 45%, transparent 75%)',
                 }}
               />
-              <img
-                src={personal.profileImage}
-                alt={personal.name}
-                className="relative z-10 w-full max-w-[320px] h-auto object-contain block"
-              />
+              <picture>
+                <source
+                  type="image/avif"
+                  srcSet="/images/profile/farag-3-320.avif 320w, /images/profile/farag-3-640.avif 640w"
+                  sizes="(max-width: 640px) 280px, 320px"
+                />
+                <source
+                  type="image/webp"
+                  srcSet="/images/profile/farag-3-320.webp 320w, /images/profile/farag-3-640.webp 640w"
+                  sizes="(max-width: 640px) 280px, 320px"
+                />
+                <img
+                  src="/images/profile/farag-3-640.webp"
+                  alt={personal.name}
+                  width={320}
+                  height={320}
+                  loading="lazy"
+                  decoding="async"
+                  className="relative z-10 w-full max-w-[320px] h-auto object-contain block"
+                />
+              </picture>
               <span className="absolute top-3 right-3 z-20 px-3 py-1 rounded-lg bg-[#060608]/85 backdrop-blur-md border border-amber-500/30 text-xs font-mono text-amber-300">
                 {personal.shortName}
               </span>

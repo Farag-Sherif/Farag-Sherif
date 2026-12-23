@@ -12,7 +12,21 @@ import {
   TOTAL_FRAMES,
 } from '../../config/sections';
 import { frameController } from '../../utils/FrameController';
-import { useMousePosition } from '../../hooks/useMousePosition';
+
+function canRunHeavy3D(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if (window.innerWidth < 768) return false;
+  if (window.matchMedia('(pointer: coarse)').matches) return false;
+  const nav = navigator as Navigator & {
+    deviceMemory?: number;
+    connection?: { saveData?: boolean };
+  };
+  if (nav.connection?.saveData) return false;
+  if (nav.hardwareConcurrency && nav.hardwareConcurrency <= 4) return false;
+  if (nav.deviceMemory && nav.deviceMemory <= 4) return false;
+  return true;
+}
 
 /* ──────────────────────────────────────────────────────────────────────────
  * Studio HDRI Lighting Rig — Warm Gold, Fiery Orange & Crimson Red Rim Lights
@@ -21,8 +35,6 @@ const MoltenStudioLighting: React.FC<{
   scrollRef: React.MutableRefObject<number>;
 }> = ({ scrollRef }) => {
   const keyLightRef = useRef<THREE.DirectionalLight>(null);
-  const crimsonLightRef = useRef<THREE.PointLight>(null);
-  const goldLightRef = useRef<THREE.PointLight>(null);
   const camPointLightRef = useRef<THREE.PointLight>(null);
 
   useFrame(({ camera }) => {
@@ -30,26 +42,19 @@ const MoltenStudioLighting: React.FC<{
     const mult = 0.75 + state.intensity * 0.45;
 
     if (keyLightRef.current) keyLightRef.current.intensity = 3.2 * mult;
-    if (crimsonLightRef.current) {
-      crimsonLightRef.current.position.z = camera.position.z - 5;
-      crimsonLightRef.current.intensity = 26 * mult;
-    }
-    if (goldLightRef.current) {
-      goldLightRef.current.position.z = camera.position.z - 6;
-      goldLightRef.current.intensity = 26 * mult;
-    }
     if (camPointLightRef.current) {
       camPointLightRef.current.position.set(
         camera.position.x,
         camera.position.y,
         camera.position.z - 2.5
       );
+      camPointLightRef.current.intensity = 22 * mult;
     }
   });
 
   return (
     <>
-      <ambientLight intensity={0.55} color="#1c1917" />
+      <ambientLight intensity={0.7} color="#26201c" />
       <directionalLight
         ref={keyLightRef}
         position={[6, 10, 8]}
@@ -57,32 +62,17 @@ const MoltenStudioLighting: React.FC<{
         intensity={3.2}
       />
       <pointLight
-        ref={crimsonLightRef}
-        position={[-6, 3, 4]}
-        color="#EF4444"
-        distance={28}
-        decay={1.5}
-      />
-      <pointLight
-        ref={goldLightRef}
-        position={[6, -3, 4]}
-        color="#FACC15"
-        distance={28}
-        decay={1.5}
-      />
-      {/* Camera-attached warm torch light so shapes right in front of the lens gleam as you fly through them */}
-      <pointLight
         ref={camPointLightRef}
         color="#F97316"
-        intensity={18}
-        distance={16}
-        decay={1.6}
+        intensity={22}
+        distance={22}
+        decay={1.5}
       />
 
-      <Environment resolution={256}>
+      <Environment resolution={128}>
         <group rotation={[-Math.PI / 3.5, -0.25, 0]}>
           <Lightformer
-            intensity={4.5}
+            intensity={5}
             rotation-x={Math.PI / 2}
             position={[0, 8, -4]}
             scale={[16, 10, 1]}
@@ -94,20 +84,6 @@ const MoltenStudioLighting: React.FC<{
             position={[-10, 2, -2]}
             scale={[18, 3, 1]}
             color="#EF4444"
-          />
-          <Lightformer
-            intensity={8}
-            rotation-y={-Math.PI / 2}
-            position={[10, -2, -2]}
-            scale={[18, 3, 1]}
-            color="#F59E0B"
-          />
-          <Lightformer
-            form="ring"
-            color="#F97316"
-            intensity={6}
-            scale={9}
-            position={[0, 0, -10]}
           />
         </group>
       </Environment>
@@ -177,13 +153,12 @@ const SmallSculptureNode: React.FC<{ spec: SmallSculptureSpec }> = React.memo(
               position={[-0.64, 0.17, 0]}
               rotation={[0, 0, Math.PI / 4]}
             >
-              <meshPhysicalMaterial
+              <meshStandardMaterial
                 color="#14141A"
                 emissive={spec.color}
                 emissiveIntensity={0.45}
                 metalness={0.92}
-                roughness={0.12}
-                clearcoat={1}
+                roughness={0.14}
               />
             </RoundedBox>
             <RoundedBox
@@ -193,13 +168,12 @@ const SmallSculptureNode: React.FC<{ spec: SmallSculptureSpec }> = React.memo(
               position={[-0.64, -0.17, 0]}
               rotation={[0, 0, -Math.PI / 4]}
             >
-              <meshPhysicalMaterial
+              <meshStandardMaterial
                 color="#14141A"
                 emissive={spec.color}
                 emissiveIntensity={0.45}
                 metalness={0.92}
-                roughness={0.12}
-                clearcoat={1}
+                roughness={0.14}
               />
             </RoundedBox>
 
@@ -228,13 +202,12 @@ const SmallSculptureNode: React.FC<{ spec: SmallSculptureSpec }> = React.memo(
               position={[0.64, 0.17, 0]}
               rotation={[0, 0, -Math.PI / 4]}
             >
-              <meshPhysicalMaterial
+              <meshStandardMaterial
                 color="#14141A"
                 emissive={spec.color}
                 emissiveIntensity={0.45}
                 metalness={0.92}
-                roughness={0.12}
-                clearcoat={1}
+                roughness={0.14}
               />
             </RoundedBox>
             <RoundedBox
@@ -244,13 +217,12 @@ const SmallSculptureNode: React.FC<{ spec: SmallSculptureSpec }> = React.memo(
               position={[0.64, -0.17, 0]}
               rotation={[0, 0, Math.PI / 4]}
             >
-              <meshPhysicalMaterial
+              <meshStandardMaterial
                 color="#14141A"
                 emissive={spec.color}
                 emissiveIntensity={0.45}
                 metalness={0.92}
-                roughness={0.12}
-                clearcoat={1}
+                roughness={0.14}
               />
             </RoundedBox>
           </group>
@@ -275,13 +247,12 @@ const SmallSculptureNode: React.FC<{ spec: SmallSculptureSpec }> = React.memo(
               <group key={idx} rotation={[0.35, 0, angle]} scale={[1.15, 0.46, 1]}>
                 <mesh>
                   <torusGeometry args={[0.85, 0.045, 12, 48]} />
-                  <meshPhysicalMaterial
+                  <meshStandardMaterial
                     color="#16161D"
                     emissive={idx === 0 ? '#FACC15' : idx === 1 ? '#EF4444' : '#F97316'}
                     emissiveIntensity={0.45}
                     metalness={0.95}
-                    roughness={0.12}
-                    clearcoat={1}
+                    roughness={0.14}
                   />
                 </mesh>
                 {/* Orbiting State Electron */}
@@ -303,11 +274,10 @@ const SmallSculptureNode: React.FC<{ spec: SmallSculptureSpec }> = React.memo(
           <group>
             {/* Dark Obsidian Glass Browser Body */}
             <RoundedBox args={[1.55, 1.05, 0.12]} radius={0.07} smoothness={4}>
-              <meshPhysicalMaterial
+              <meshStandardMaterial
                 color="#0D0D12"
                 metalness={0.92}
                 roughness={0.14}
-                clearcoat={1}
                 emissive={spec.color}
                 emissiveIntensity={0.12}
               />
@@ -343,7 +313,7 @@ const SmallSculptureNode: React.FC<{ spec: SmallSculptureSpec }> = React.memo(
               radius={0.03}
               position={[-0.5, -0.1, 0.11]}
             >
-              <meshPhysicalMaterial
+              <meshStandardMaterial
                 color="#181620"
                 emissive="#EF4444"
                 emissiveIntensity={0.28}
@@ -357,7 +327,7 @@ const SmallSculptureNode: React.FC<{ spec: SmallSculptureSpec }> = React.memo(
               radius={0.03}
               position={[0.2, 0.08, 0.13]}
             >
-              <meshPhysicalMaterial
+              <meshStandardMaterial
                 color="#1E1B26"
                 emissive={spec.color}
                 emissiveIntensity={0.42}
@@ -400,11 +370,10 @@ const SmallSculptureNode: React.FC<{ spec: SmallSculptureSpec }> = React.memo(
           <group>
             {/* Beveled 3D IDE Slate */}
             <RoundedBox args={[1.45, 1.08, 0.11]} radius={0.07} smoothness={4}>
-              <meshPhysicalMaterial
+              <meshStandardMaterial
                 color="#0E0E14"
                 metalness={0.94}
                 roughness={0.14}
-                clearcoat={1}
               />
             </RoundedBox>
             {/* Glowing Left Gutter Bar */}
@@ -467,7 +436,7 @@ const SmallSculptureNode: React.FC<{ spec: SmallSculptureSpec }> = React.memo(
               radius={0.05}
               position={[-0.54, -0.36, 0]}
             >
-              <meshPhysicalMaterial
+              <meshStandardMaterial
                 color="#16141C"
                 emissive="#EF4444"
                 emissiveIntensity={0.55}
@@ -481,7 +450,7 @@ const SmallSculptureNode: React.FC<{ spec: SmallSculptureSpec }> = React.memo(
               radius={0.05}
               position={[0.54, -0.36, 0]}
             >
-              <meshPhysicalMaterial
+              <meshStandardMaterial
                 color="#16141C"
                 emissive="#FACC15"
                 emissiveIntensity={0.55}
@@ -519,13 +488,12 @@ const SmallSculptureNode: React.FC<{ spec: SmallSculptureSpec }> = React.memo(
               radius={0.05}
               position={[0.1, 0.08, -0.14]}
             >
-              <meshPhysicalMaterial
+              <meshStandardMaterial
                 color="#101016"
                 emissive="#EF4444"
                 emissiveIntensity={0.22}
                 metalness={0.92}
                 roughness={0.15}
-                clearcoat={1}
               />
             </RoundedBox>
             {/* Middle Layer: Tablet Viewport Frame */}
@@ -534,13 +502,12 @@ const SmallSculptureNode: React.FC<{ spec: SmallSculptureSpec }> = React.memo(
               radius={0.05}
               position={[0.26, -0.06, 0.02]}
             >
-              <meshPhysicalMaterial
+              <meshStandardMaterial
                 color="#16141E"
                 emissive="#F97316"
                 emissiveIntensity={0.35}
                 metalness={0.92}
                 roughness={0.14}
-                clearcoat={1}
               />
             </RoundedBox>
             {/* Front Layer: Vertical Mobile Phone Frame */}
@@ -549,13 +516,12 @@ const SmallSculptureNode: React.FC<{ spec: SmallSculptureSpec }> = React.memo(
               radius={0.06}
               position={[-0.42, -0.12, 0.18]}
             >
-              <meshPhysicalMaterial
+              <meshStandardMaterial
                 color="#1C1824"
                 emissive="#FACC15"
                 emissiveIntensity={0.5}
                 metalness={0.95}
-                roughness={0.1}
-                clearcoat={1}
+                roughness={0.12}
               />
             </RoundedBox>
           </group>
@@ -582,8 +548,8 @@ const FlyThroughPortalCluster: React.FC<{
     const palette = ['#FACC15', '#F97316', '#EF4444', '#F59E0B'];
     const list: SmallSculptureSpec[] = [];
 
-    // Only 4 clean Frontend 3D models per station, spaced 90 degrees apart around the center
-    const count = 4;
+    // 3 well-spaced Frontend 3D models per station to keep GPU load light
+    const count = 3;
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * Math.PI * 2 + index * 0.55 + 0.35;
       const r = 1.65 + (i % 2) * 0.55;
@@ -641,7 +607,7 @@ const TunnelMicroSculptureField: React.FC = React.memo(() => {
   const items = useMemo(() => {
     const list: SmallSculptureSpec[] = [];
     const palette = ['#FACC15', '#F97316', '#EF4444', '#F59E0B'];
-    const total = 14;
+    const total = 6;
 
     for (let i = 0; i < total; i++) {
       const z = 6 - (i / total) * 56;
@@ -683,41 +649,81 @@ TunnelMicroSculptureField.displayName = 'TunnelMicroSculptureField';
 const FlyThroughStage: React.FC<{
   scrollRef: React.MutableRefObject<number>;
 }> = ({ scrollRef }) => {
-  const { camera } = useThree();
-  const mouse = useMousePosition();
+  const { camera, invalidate } = useThree();
+  const mouseRef = useRef({ x: 0, y: 0 });
   const smoothedScroll = useRef(0);
 
-  // 6 well-spaced stations (10 units apart) so the scene never looks crowded
-  const portalZPositions = useMemo(
-    () => [4, -6, -16, -26, -36, -46],
-    []
-  );
+  // 4 well-spaced stations across the tunnel (18 total nodes instead of 38)
+  const portalZPositions = useMemo(() => [4, -12, -28, -44], []);
+
+  useEffect(() => {
+    let timer = 0;
+    const kick = () => {
+      if (!document.hidden) invalidate();
+    };
+    const onScroll = () => kick();
+    const onResize = () => kick();
+    const onVisibility = () => {
+      if (!document.hidden) kick();
+    };
+    const onMouseMove = (e: MouseEvent) => {
+      if (timer) return;
+      timer = window.setTimeout(() => {
+        timer = 0;
+      }, 32);
+      mouseRef.current.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouseRef.current.y = (e.clientY / window.innerHeight) * 2 - 1;
+      kick();
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('mousemove', onMouseMove, { passive: true });
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      if (timer) window.clearTimeout(timer);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [invalidate]);
 
   useFrame((_, delta) => {
+    if (document.hidden) return;
+    const clampedDelta = Math.min(delta, 0.05);
     const targetP = Math.max(0, Math.min(1, scrollRef.current));
     smoothedScroll.current = THREE.MathUtils.damp(
       smoothedScroll.current,
       targetP,
-      4.5,
-      delta
+      5,
+      clampedDelta
     );
     const p = smoothedScroll.current;
 
-    // Camera flies from z = +10.5 down to z = -49
     const targetCamZ = 10.5 - p * 59.5;
-    // Subtle spiral camera weave + mouse parallax
-    const targetCamX = Math.sin(p * Math.PI * 3) * 0.3 + mouse.x * 0.5;
-    const targetCamY = Math.cos(p * Math.PI * 2.5) * 0.2 + mouse.y * -0.35;
+    const targetCamX = Math.sin(p * Math.PI * 3) * 0.3 + mouseRef.current.x * 0.5;
+    const targetCamY = Math.cos(p * Math.PI * 2.5) * 0.2 + mouseRef.current.y * -0.35;
 
-    camera.position.x = THREE.MathUtils.damp(camera.position.x, targetCamX, 4, delta);
-    camera.position.y = THREE.MathUtils.damp(camera.position.y, targetCamY, 4, delta);
-    camera.position.z = THREE.MathUtils.damp(camera.position.z, targetCamZ, 5, delta);
+    camera.position.x = THREE.MathUtils.damp(camera.position.x, targetCamX, 4.5, clampedDelta);
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, targetCamY, 4.5, clampedDelta);
+    camera.position.z = THREE.MathUtils.damp(camera.position.z, targetCamZ, 5.5, clampedDelta);
 
     camera.lookAt(
       camera.position.x * 0.3,
       camera.position.y * 0.3,
       camera.position.z - 10
     );
+
+    const dist =
+      Math.abs(smoothedScroll.current - targetP) +
+      Math.abs(camera.position.x - targetCamX) +
+      Math.abs(camera.position.y - targetCamY) +
+      Math.abs(camera.position.z - targetCamZ);
+
+    if (dist > 0.008) {
+      invalidate();
+    }
   });
 
   return (
@@ -736,8 +742,7 @@ const FlyThroughStage: React.FC<{
  * before notifying the application to reveal the UI.
  * ────────────────────────────────────────────────────────────────────────── */
 const SceneReadyNotifier: React.FC<{ onReady?: () => void }> = ({ onReady }) => {
-  const { gl, scene, camera } = useThree();
-  const frameCount = useRef(0);
+  const { gl, scene, camera, invalidate } = useThree();
   const notified = useRef(false);
 
   useEffect(() => {
@@ -746,15 +751,13 @@ const SceneReadyNotifier: React.FC<{ onReady?: () => void }> = ({ onReady }) => 
     } catch {
       // Ignore compile warnings on fallback contexts
     }
-  }, [gl, scene, camera]);
+    invalidate();
+  }, [gl, scene, camera, invalidate]);
 
   useFrame(() => {
     if (notified.current) return;
-    frameCount.current += 1;
-    if (frameCount.current >= 4) {
-      notified.current = true;
-      onReady?.();
-    }
+    notified.current = true;
+    onReady?.();
   });
 
   return null;
@@ -771,7 +774,14 @@ const GlobalCanvas: React.FC<GlobalCanvasProps> = ({ onReady }) => {
   const scrollProgressRef = useRef(0);
   const frameCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [hasExternalFrames, setHasExternalFrames] = useState(false);
+  const [enable3D] = useState(() => canRunHeavy3D());
   const [hudScene, setHudScene] = useState(() => getSceneStateAtProgress(0));
+
+  useEffect(() => {
+    if (!enable3D) {
+      onReady?.();
+    }
+  }, [enable3D, onReady]);
 
   useEffect(() => {
     let mounted = true;
@@ -868,42 +878,53 @@ const GlobalCanvas: React.FC<GlobalCanvasProps> = ({ onReady }) => {
         }}
       />
 
-      {/* 3D Fly-Through Constellation Tunnel Canvas */}
-      <Suspense fallback={null}>
-        <Canvas
-          dpr={[1, 2]}
-          camera={{ position: [0, 0, 11.5], fov: 52, near: 0.1, far: 42 }}
-          gl={{
-            alpha: true,
-            antialias: true,
-            toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.25,
-            powerPreference: 'high-performance',
-          }}
-        >
-          <MoltenStudioLighting scrollRef={scrollProgressRef} />
-          <FlyThroughStage scrollRef={scrollProgressRef} />
-          <SceneReadyNotifier onReady={onReady} />
+      {/* Lightweight CSS gradient fallback for mobile/low-end devices, 3D Canvas on capable desktop */}
+      {enable3D ? (
+        <Suspense fallback={null}>
+          <Canvas
+            frameloop="demand"
+            dpr={[1, 1.25]}
+            camera={{ position: [0, 0, 11.5], fov: 52, near: 0.1, far: 42 }}
+            gl={{
+              alpha: true,
+              antialias: false,
+              toneMapping: THREE.ACESFilmicToneMapping,
+              toneMappingExposure: 1.2,
+              powerPreference: 'default',
+            }}
+          >
+            <MoltenStudioLighting scrollRef={scrollProgressRef} />
+            <FlyThroughStage scrollRef={scrollProgressRef} />
+            <SceneReadyNotifier onReady={onReady} />
 
-          {/* Subtle Golden & Crimson Ember Particles */}
-          <Sparkles
-            count={40}
-            scale={[16, 12, 50]}
-            size={1.6}
-            speed={0.3}
-            opacity={0.4}
-            color="#FACC15"
-          />
-          <Sparkles
-            count={25}
-            scale={[14, 10, 50]}
-            size={1.8}
-            speed={0.35}
-            opacity={0.35}
-            color="#EF4444"
-          />
-        </Canvas>
-      </Suspense>
+            {/* Subtle Golden & Crimson Ember Particles */}
+            <Sparkles
+              count={20}
+              scale={[16, 12, 50]}
+              size={1.6}
+              speed={0}
+              opacity={0.4}
+              color="#FACC15"
+            />
+            <Sparkles
+              count={12}
+              scale={[14, 10, 50]}
+              size={1.8}
+              speed={0}
+              opacity={0.35}
+              color="#EF4444"
+            />
+          </Canvas>
+        </Suspense>
+      ) : (
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse 80% 55% at 50% 0%, rgba(249,115,22,0.14), transparent 60%), radial-gradient(ellipse 65% 45% at 85% 65%, rgba(239,68,68,0.1), transparent 60%), radial-gradient(ellipse 60% 45% at 15% 80%, rgba(250,204,21,0.08), transparent 60%)',
+          }}
+        />
+      )}
 
       {/* Optional Pre-Rendered Frame Sequence Layer */}
       <canvas
